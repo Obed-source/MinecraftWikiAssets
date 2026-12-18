@@ -57,9 +57,9 @@ jobs:
       - name: Collect assets
         env:
           INPUT_VERSION: ${{ inputs.version || 'latest' }}
-          INPUT_SOUNDS: ${{ github.event_name == 'schedule' && 'false' || inputs.include_sounds }}
-          INPUT_WIKI: ${{ github.event_name == 'schedule' && 'true' || inputs.collect_wiki }}
-          INPUT_VANILLA: ${{ github.event_name == 'schedule' && 'true' || inputs.collect_vanilla }}
+          INPUT_SOUNDS: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.include_sounds) || 'false' }}
+          INPUT_WIKI: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.collect_wiki) || 'true' }}
+          INPUT_VANILLA: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.collect_vanilla) || 'true' }}
         run: |
           ARGS=(--output bundle --version "$INPUT_VERSION" --include-sounds "$INPUT_SOUNDS")
           if [[ "$INPUT_WIKI" != "true" ]]; then ARGS+=(--skip-wiki); fi
