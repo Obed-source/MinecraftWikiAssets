@@ -35,7 +35,7 @@ SESSION.mount("https://", adapter)
 SESSION.mount("http://", adapter)
 
 TAXONOMY = [
-    ("Animations", [r"\banimat", r"animated", r"\.gif$", r"\.apng$", r"\.webp$"]),
+    ("Animations", [r"\banimat", r"animated"]),
     ("Items/Tools", [r"pickaxe", r"axe", r"shovel", r"hoe", r"fishing.?rod", r"shears", r"flint.?and.?steel", r"brush"]),
     ("Items/Weapons", [r"sword", r"trident", r"bow", r"crossbow", r"arrow", r"mace"]),
     ("Items/Armor", [r"helmet", r"chestplate", r"leggings", r"boots", r"elytra", r"shield", r"armor"]),
@@ -205,6 +205,14 @@ def download_one(item: dict, meta: dict, root: Path) -> dict:
     if record.get("animated") and category != "Animations":
         record["original_classification"] = category
         record["classification"] = "Animations"
+        animation_folder = root / "Animations"
+        animation_folder.mkdir(parents=True, exist_ok=True)
+        animation_target = animation_folder / target.name
+        if target != animation_target:
+            if animation_target.exists():
+                animation_target = animation_folder / (target.stem + "_" + record["sha256"][:8] + target.suffix)
+            target.replace(animation_target)
+            record["local_path"] = str(animation_target)
     return record
 
 def write_json(path: Path, data: Any) -> None:
