@@ -1,0 +1,74 @@
+name: Collect Minecraft assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Minecraft Java version (latest or exact version such as 1.21.11)"
+        required: true
+        default: "latest"
+        type: string
+      include_sounds:
+        description: "Include vanilla sound files (larger artifact)"
+        required: true
+        default: false
+        type: boolean
+      collect_wiki:
+        description: "Collect all Minecraft Wiki media"
+        required: true
+        default: true
+        type: boolean
+      collect_vanilla:
+        description: "Extract official vanilla Java client resources"
+        required: true
+        default: true
+        type: boolean
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minecraft-assets-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Collect and package assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip -r requirements.txt
+
+      - name: Collect assets
+        env:
+          INPUT_VERSION: ${{ inputs.version || 'latest' }}
+          INPUT_SOUNDS: ${{ inputs.include_sounds || 'false' }}
+          INPUT_WIKI: ${{ inputs.collect_wiki || 'true' }}
+          INPUT_VANILLA: ${{ inputs.collect_vanilla || 'true' }}
+        run: |
+          ARGS=(--output bundle --version "$INPUT_VERSION" --include-sounds "$INPUT_SOUNDS")
+          if [[ "$INPUT_WIKI" != "true" ]]; then ARGS+=(--skip-wiki); fi
+          if [[ "$INPUT_VANILLA" != "true" ]]; then ARGS+=(--skip-vanilla); fi
+          python scripts/collect_assets.py "${ARGS[@]}"
+
+      - name: Upload asset bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: minecraft-assets-${{ github.run_number }}
+          path: bundle/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
